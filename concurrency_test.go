@@ -1,0 +1,92 @@
+package main
+
+// concurrency_test.go hammers the shared state that the UI thread and the worker goroutines touch at the
+// same time. Run with -race to catch data races: go test -race -run "TestRace|TestHandle" .
+// 1) T()/Tf() called from workers while the UI thread switches language.
+// 2) a full search run repeatedly, watching the process handle count for leaks.
+
+import (
+	"sync"
+	"testing"
+	"unsafe"
+)
+
+func TestRaceTranslateWhileSwitching(t *testing.T) {
+	saved := curLang.Load()
+	defer curLang.Store(saved)
+
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					_ = T("搜索")
+					_ = Tf("共 %d 条结果，已选中 %d 条（双击定位 / 右键操作）", 3, 1)
+					_ = T("删除前备份")
+					_ = T("值「%s」于键 %s")
+				}
+			}
+		}()
+	}
+	for i := 0; i < 5000; i++ {
+		curLang.Store(int32(i % len(langDefs)))
+	}
+	close(stop)
+	wg.Wait()
+}
+
+func TestHandleCountStableAcrossSearches(t *testing.T) {
+	hProc, _, _ := procTestGetCurrentProcess.Call()
+	var n uint32
+	count := func() int {
+		procTestGetProcessHandleCount.Call(hProc, uintptr(unsafe.Pointer(&n)))
+		return int(n)
+	}
+
+	cfg := Config{
+		Keyword:      "ZZNoSuchValue2026Q4",
+		Mode:         "contains",
+		MatchKey:     true,
+		MatchValName: true,
+		MatchValData: true,
+		Roots:        []RootDef{{HKey: HKEY_CURRENT_USER, Name: "HKEY_CURRENT_USER"}},
+		Views:        []uint32{KEY_WOW64_64KEY},
+		MaxResults:   50,
+	}
+	run := func() {
+		stop := int32(0)
+		var scanned int64
+		s, err := NewSearch(cfg, &stop, &scanned, func(Result) bool { return true })
+		if err != nil {
+			t.Fatalf("NewSearch: %v", err)
+		}
+		s.Run()
+	}
+
+	run() // warm up caches and the goroutine pool allocated on first use
+	var samples []int
+	samples = append(samples, count())
+	for round := 0; round < 3; round++ {
+		for i := 0; i < 10; i++ {
+			run()
+		}
+		samples = append(samples, count())
+	}
+	t.Logf("handle samples after each 10 searches: %v", samples)
+	// the first rounds may grow because the Go runtime creates OS threads (each thread owns a handle that is never closed);
+	// a real leak keeps growing at the same rate, so the last round must be flat
+	if d := samples[3] - samples[2]; d > 2 {
+		t.Fatalf("handle count still growing by %d per 10 searches: %v", d, samples)
+	}
+}
+
+var (
+	procTestGetCurrentProcess     = kernel32.NewProc("GetCurrentProcess")
+	procTestGetProcessHandleCount = kernel32.NewProc("GetProcessHandleCount")
+)

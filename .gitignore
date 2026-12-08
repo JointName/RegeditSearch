@@ -1,0 +1,21 @@
+# Build output (uploaded as a Release asset, not tracked)
+*.exe
+RegeditSearch.exe
+
+# Runtime artifacts
+search_last.log
+debug.log
+diag.log
+Delete_*/
+Backup_*/
+regfind_*.reg
+regfind_*.csv
+*.tmp
+
+# Icon source file (3.4 MB, provided separately on request)
+assets/icon-source.psd
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
