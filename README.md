@@ -22,6 +22,12 @@ Windows 注册表搜索与删除工具。Go 编写，纯 Win32 原生界面，�
 - 界面 8 种语言：简体中文、繁體中文、English、日本語、한국어、Français、Русский、Deutsch
 - 单文件 exe，约 2.9 MB，不依赖 .NET、VC++ 运行库
 
+## 界面
+
+| 中文界面 | English UI |
+| --- | --- |
+| ![中文界面](docs/screenshots/ui-zh.png) | ![English UI](docs/screenshots/ui-en.png) |
+
 ## 编译
 
 需要 Go 1.27 或更高版本。在项目根目录执行：

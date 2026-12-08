@@ -22,6 +22,12 @@ Regedit's built-in Find jumps to one match at a time, makes you press Find Next 
 - UI in 8 languages: 简体中文, 繁體中文, English, 日本語, 한국어, Français, Русский, Deutsch
 - Single exe, about 2.9 MB, no .NET or VC++ runtime required
 
+## Screenshots
+
+| Chinese UI | English UI |
+| --- | --- |
+| ![Chinese UI](docs/screenshots/ui-zh.png) | ![English UI](docs/screenshots/ui-en.png) |
+
 ## Build
 
 Requires Go 1.27 or newer. From the project root:
