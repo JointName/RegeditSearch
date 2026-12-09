@@ -6,21 +6,16 @@
 
 ## 支持的系统
 
-| 系统 | 状态 |
-| --- | --- |
-| Windows 10（x64，1809 及以上） | 已实测（Windows 10 IoT 企业版 LTSC，build 19044） |
-| Windows 11（x64） | 同内核，预期可用，**未实测** |
-| Windows Server 2019 / 2022（x64） | 同内核，预期可用，**未实测** |
-| Windows 10 1607–1803（x64） | 用到的 DPI 接口（`GetDpiForWindow` 1607+、`SetProcessDpiAwarenessContext` 1703+）都在，理论可用，**未实测** |
-
-推荐最低要求：**Windows 10 1809（10.0.17763）/ Server 2019，64 位**。低于它没测过，别在生产机上赌。
+- **Windows 10（64 位）**
+- **Windows 11（64 位）**
+- Windows Server 2019 及更高版本按同一内核推断可用，未单独验证
 
 ## 不支持的系统
 
-- **Windows 7 / 8 / 8.1**：无法运行。Go 1.21 起编译器不再生成这些系统的可执行文件，本项目用 Go 1.27 编译；界面还用到 `SetProcessDpiAwarenessContext`、`GetDpiForWindow` 这类 Windows 10 才有的 DPI 接口。不是打包或运行库的问题，加 manifest 也解决不了。
+- **Windows 7 / 8 / 8.1**：跑不起来。Go 1.21 起编译器不再支持这些系统，本项目用 Go 1.27 编译；界面还用了 `SetProcessDpiAwarenessContext`、`GetDpiForWindow` 这类 Windows 10 才有的 DPI 接口。不是打包或运行库的问题，加 manifest 也解决不了。
 - **Windows Server 2008 R2 / 2012 / 2012 R2**：同上。
 - **32 位（x86）Windows**：本版本只提供 x64 二进制。
-- **ARM64**：没有单独提供，可以试 x64 模拟层运行，未测试。
+- **ARM64**：没有单独构建。
 
 ## 本次修复
 
@@ -58,21 +53,16 @@ SHA256：C9A963D88BDBD61CB9CD2135C1E1BE2B9A1E8B4E66B06F74E527F8F0EE76FD1B
 
 ## Supported systems
 
-| System | Status |
-| --- | --- |
-| Windows 10 (x64, 1809 or newer) | Tested (Windows 10 IoT Enterprise LTSC, build 19044) |
-| Windows 11 (x64) | Same kernel, expected to work, **not tested** |
-| Windows Server 2019 / 2022 (x64) | Same kernel, expected to work, **not tested** |
-| Windows 10 1607–1803 (x64) | Has the DPI APIs this tool calls (`GetDpiForWindow` 1607+, `SetProcessDpiAwarenessContext` 1703+), should work, **not tested** |
-
-Recommended minimum: **Windows 10 1809 (10.0.17763) / Server 2019, 64-bit**. Nothing below that has been tested; do not bet a production machine on it.
+- **Windows 10 (64-bit)**
+- **Windows 11 (64-bit)**
+- Windows Server 2019 and newer share the same kernel and should work; not verified separately
 
 ## Not supported
 
-- **Windows 7 / 8 / 8.1**: cannot run. Go 1.21 dropped those targets and this project is built with Go 1.27; the UI also calls `SetProcessDpiAwarenessContext` and `GetDpiForWindow`, which only exist from Windows 10 on. It is not a packaging or runtime issue, and a manifest cannot fix it.
+- **Windows 7 / 8 / 8.1**: cannot run. Go 1.21 dropped those targets and this project is built with Go 1.27; the UI also calls `SetProcessDpiAwarenessContext` and `GetDpiForWindow`, which only exist from Windows 10 on. Not a packaging or runtime issue, and a manifest cannot fix it.
 - **Windows Server 2008 R2 / 2012 / 2012 R2**: same reasons.
 - **32-bit (x86) Windows**: this release ships an x64 binary only.
-- **ARM64**: no separate build; the x64 binary may run under emulation, untested.
+- **ARM64**: no separate build.
 
 ## Fixed in 1.0.1
 

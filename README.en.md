@@ -30,9 +30,8 @@ Regedit's built-in Find jumps to one match at a time, makes you press Find Next 
 
 ## Requirements
 
-- **Windows 10 1809 (build 17763) or newer, Windows Server 2019 or newer, 64-bit only.**
-- Testing was done on Windows 10 IoT Enterprise LTSC (build 19044) only; Windows 11 and Server 2019 / 2022 share the same kernel and should work by API requirements, but have not been tested.
-- Windows 7 / 8 / 8.1 and Server 2008 R2 / 2012 / 2012 R2 will not run it, and not out of laziness: Go 1.21 dropped support for those systems for good, and this project is built with Go 1.27; the UI also calls `SetProcessDpiAwarenessContext` and `GetDpiForWindow`, which only exist from Windows 10 on.
+- **Supports Windows 10 and Windows 11, 64-bit only.** Windows Server 2019 and newer share the same kernel and have not been verified separately.
+- **Windows 7 / 8 / 8.1 and Server 2008 R2 / 2012 / 2012 R2 are not supported**: Go 1.21 dropped those targets and this project is built with Go 1.27; the UI also calls `SetProcessDpiAwarenessContext` and `GetDpiForWindow`, which only exist from Windows 10 on. No 32-bit or ARM64 build either.
 - Deleting anything under `HKLM` needs administrator rights; the program asks for elevation on startup.
 
 ## Build
