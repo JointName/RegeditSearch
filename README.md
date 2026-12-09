@@ -30,7 +30,8 @@ Windows 注册表搜索与删除工具。Go 编写，纯 Win32 原生界面，�
 
 ## 运行环境
 
-- **Windows 10 1809（build 17763）及以上，Windows Server 2019 及以上。**
+- **Windows 10 1809（build 17763）及以上，Windows Server 2019 及以上，均为 64 位。**
+- 实测环境只有 Windows 10 IoT 企业版 LTSC（build 19044）；Windows 11 与 Server 2019 / 2022 同内核、按接口要求应可用，但没有实测记录。
 - Windows 7 / 8 / 8.1 以及 Server 2008 R2 / 2012 / 2012 R2 用不了，不是懒得适配：Go 1.21 起编译器就不再支持这些系统，本项目用 Go 1.27 编译；界面还用到了 `SetProcessDpiAwarenessContext`、`GetDpiForWindow` 这些 Win10 才有的 DPI 接口。
 - 删除 `HKLM` 下的内容需要管理员权限，程序启动时会自己申请提权。
 
