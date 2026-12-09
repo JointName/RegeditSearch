@@ -54,12 +54,52 @@ SHA256：C9A963D88BDBD61CB9CD2135C1E1BE2B9A1E8B4E66B06F74E527F8F0EE76FD1B
 
 ---
 
-# English summary
+# English
 
-**Supported:** Windows 10 (x64, 1809 or newer) — tested on Windows 10 IoT Enterprise LTSC build 19044. Windows 11 and Windows Server 2019 / 2022 share the same kernel and are expected to work but are **not tested**; Windows 10 1607–1803 has the DPI APIs this tool calls, also untested.
+## Supported systems
 
-**Not supported:** Windows 7 / 8 / 8.1 and Server 2008 R2 / 2012 / 2012 R2 — Go 1.21 dropped those targets and the UI calls Windows 10 DPI APIs; 32-bit Windows; ARM64 (no separate build, x64 emulation untested).
+| System | Status |
+| --- | --- |
+| Windows 10 (x64, 1809 or newer) | Tested (Windows 10 IoT Enterprise LTSC, build 19044) |
+| Windows 11 (x64) | Same kernel, expected to work, **not tested** |
+| Windows Server 2019 / 2022 (x64) | Same kernel, expected to work, **not tested** |
+| Windows 10 1607–1803 (x64) | Has the DPI APIs this tool calls (`GetDpiForWindow` 1607+, `SetProcessDpiAwarenessContext` 1703+), should work, **not tested** |
 
-**Fixed in 1.0.1:** warn before loading an offline hive that still has `.LOG1` / `.LOG2`; new "Actual store" CSV column resolving where each `HKCR` hit really lives (`HKLM` / `HKLM (32)` / `HKCU`, per value rather than per key); that column is appended last, so the first six columns keep the v1.0 order; documentation for supported systems and the caveats above.
+Recommended minimum: **Windows 10 1809 (10.0.17763) / Server 2019, 64-bit**. Nothing below that has been tested; do not bet a production machine on it.
 
-**Known issues:** no code signature, so SmartScreen warns about an unknown publisher; backups restore keys and values but not owner or ACL; no one-click restore; no path allow/deny list, so searching a company name also hits `RecentDocs` / `MUICache` / `SharedDLLs` and other reference records; `HKCR` deletion clears all three stores at once; the store column reflects the moment of export and goes blank when nothing is found; the CSV header follows the UI language; a dirty hive only warns instead of refusing to load; asking for both registry views scans the 64-bit view only; deletion has no recycle bin; Server is untested.
+## Not supported
+
+- **Windows 7 / 8 / 8.1**: cannot run. Go 1.21 dropped those targets and this project is built with Go 1.27; the UI also calls `SetProcessDpiAwarenessContext` and `GetDpiForWindow`, which only exist from Windows 10 on. It is not a packaging or runtime issue, and a manifest cannot fix it.
+- **Windows Server 2008 R2 / 2012 / 2012 R2**: same reasons.
+- **32-bit (x86) Windows**: this release ships an x64 binary only.
+- **ARM64**: no separate build; the x64 binary may run under emulation, untested.
+
+## Fixed in 1.0.1
+
+1. **`.LOG1` / `.LOG2` check before loading an offline hive.** Leftover log files mean the hive was not unmounted cleanly; the original system replays them on its next load and may roll back edits made here. A dialog now explains this before loading, with "No" as the default button.
+2. **New "Actual store" CSV column.** `HKCR` is a merged view, so one ProgID / CLSID can sit in `HKLM\SOFTWARE\Classes`, its `Wow6432Node` and `HKCU\Software\Classes` at the same time. The column reports which of those stores the row really exists in (`HKLM` / `HKLM (32)` / `HKCU`, joined with `+`). For a value row it checks that this exact value is there, not merely its parent key.
+3. **The new column is appended last.** The first six columns (type / path / name / data type / data / last write) keep the v1.0 order, so scripts that read by column index keep working.
+4. **Documentation.** Five caveats and a requirements section were added, with supported and unsupported systems spelled out.
+
+## Known issues and limitations
+
+1. **No code signature.** SmartScreen warns about an unknown publisher on first run; click "More info → Run anyway". Checksum at the end.
+2. **Backups restore keys and values, not permissions.** The backup is a `reg export` file, which carries no owner and no ACL. If deletion took ownership of a key, importing the file back leaves the modified permissions in place. Do not take ownership of system keys, and do not delete them.
+3. **No one-click restore.** Backups are one `.reg` per target; restoring means importing them by hand or writing your own loop.
+4. **No path allow / deny list.** The tool cannot tell whether a key belongs to the product itself. Searching a company or product name also hits reference records such as `RecentDocs`, `MUICache`, `SharedDLLs` and file-open history, and deleting those breaks Explorer history and the uninstall list. Search, export the CSV, filter by path, then delete.
+5. **`HKCR` deletion clears all three stores at once**; there is no "delete only the user store" option. Use the "Actual store" column and edit by hand if you need that granularity.
+6. **The "Actual store" column reflects the moment of export.** Later changes are not reflected, and an empty cell means none of the three stores held it then — usually already deleted, sometimes just changed by another process.
+7. **Exporting many `HKCR` rows is slower.** Value rows need the value names enumerated per store; one key is enumerated once (cached), but hundreds of thousands of rows still take noticeably longer.
+8. **The CSV header follows the UI language.** An English UI writes `Type, Path, Name, ...`; do not hard-code the Chinese header in scripts.
+9. **A dirty hive only warns, it does not stop the load.** You can still click "Yes" and edit a hive that has unreplayed logs — your call, your risk. The usual reason a load fails is still a file held open by something else.
+10. **Ticking both registry views scans the 64-bit view only** (32-bit entries are still reached through `WOW6432Node`), and ticking both `HKLM` and `HKCU` skips `HKCR`. Both decisions are shown in the status bar so no entry is counted or deleted twice.
+11. **Deletion has no recycle bin.** Registry deletion takes effect immediately; a mistake can only be undone from a backup or a system restore point.
+12. **Tested on Windows 10 build 19044 only.** Windows 11 and Server 2019 / 2022 have no verification record.
+
+## Checksum
+
+```
+File:   RegeditSearch.exe
+Size:   2,911,744 bytes
+SHA256: C9A963D88BDBD61CB9CD2135C1E1BE2B9A1E8B4E66B06F74E527F8F0EE76FD1B
+```
