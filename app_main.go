@@ -1045,7 +1045,7 @@ func autoArgValue(prefixes ...string) string {
 }
 
 // buildStamp is the build identifier, injected with -ldflags -X main.buildStamp=... and shown in the title bar
-var buildStamp = "v1.0"
+var buildStamp = "v1.0.1"
 
 // groupMode picks when grouping happens: realtime inserts each hit into its group as it arrives, end groups and sorts once the search finishes (legacy behavior)
 var groupMode = "realtime"
