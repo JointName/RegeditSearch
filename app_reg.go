@@ -1781,10 +1781,20 @@ func hkcrAliases(t Result) []string {
 	}
 }
 
+// hkcrStores lists the three physical locations the HKCR merged view is built from, in display order.
+// HKLM covers the 64-bit Classes subtree, HKLM (32) its Wow6432Node, HKCU the per-user Classes subtree.
+var hkcrStores = []struct{ label, prefix string }{
+	{"HKLM", `HKEY_LOCAL_MACHINE\SOFTWARE\Classes\`},
+	{"HKLM (32)", `HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Wow6432Node\`},
+	{"HKCU", `HKEY_CURRENT_USER\Software\Classes\`},
+}
+
 // hkcrStoreLabels reports where a HKEY_CLASSES_ROOT entry physically lives: HKLM\SOFTWARE\Classes,
 // its Wow6432Node, HKCU\Software\Classes, or several of them at once. Used by the CSV export so a name
 // seen under the merged HKCR view can be traced back to the machine or the user store before deleting.
-func hkcrStoreLabels(t Result) []string {
+// For a value entry it checks that this exact value exists there, not merely the parent key; cache (may be nil)
+// memoises the value list of a key, so a key holding dozens of matching values is only enumerated once.
+func hkcrStoreLabels(t Result, cache map[string][]string) []string {
 	const pre = `HKEY_CLASSES_ROOT\`
 	up := strings.ToUpper(t.Path)
 	if !strings.HasPrefix(up, pre) {
@@ -1795,16 +1805,55 @@ func hkcrStoreLabels(t Result) []string {
 		return nil
 	}
 	var labels []string
-	if pathExistsFull(`HKEY_LOCAL_MACHINE\SOFTWARE\Classes\` + sub) {
-		labels = append(labels, "HKLM")
-	}
-	if pathExistsFull(`HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Wow6432Node\` + sub) {
-		labels = append(labels, "HKLM (32)")
-	}
-	if pathExistsFull(`HKEY_CURRENT_USER\Software\Classes\` + sub) {
-		labels = append(labels, "HKCU")
+	for _, s := range hkcrStores {
+		full := s.prefix + sub
+		ok := pathExistsFull(full)
+		if t.Kind == "值" {
+			ok = false
+			names, hit := cache[full]
+			if !hit {
+				names = listValueNames(full)
+				if cache != nil {
+					cache[full] = names
+				}
+			}
+			for _, n := range names {
+				if strings.EqualFold(n, t.Name) {
+					ok = true
+					break
+				}
+			}
+		}
+		if ok {
+			labels = append(labels, s.label)
+		}
 	}
 	return labels
+}
+
+// listValueNames enumerates the value names of a full key path in the 64-bit view, nil when the key cannot be opened
+func listValueNames(full string) []string {
+	hk, _, sub, ok := splitRoot(full)
+	if !ok {
+		return nil
+	}
+	h, rc := regOpen(hk, sub, KEY_READ|KEY_WOW64_64KEY)
+	if rc != 0 {
+		return nil
+	}
+	defer regClose(h)
+	var names []string
+	buf := make([]uint16, 512)
+	for i := uint32(0); i < 100000; i++ {
+		n := uint32(len(buf))
+		r, _, _ := procRegEnumValueW.Call(h, uintptr(i), uintptr(unsafe.Pointer(&buf[0])),
+			uintptr(unsafe.Pointer(&n)), 0, 0, 0, 0)
+		if r != 0 {
+			break
+		}
+		names = append(names, syscall.UTF16ToString(buf[:n]))
+	}
+	return names
 }
 
 // hiveLogSiblings lists the .LOG1/.LOG2 files sitting next to an offline hive. Their presence means the

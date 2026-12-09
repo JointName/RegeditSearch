@@ -2137,11 +2137,14 @@ func exportCSVFile(sel []Result, path string) (int, error) {
 		return 0, err
 	}
 	cw := csv.NewWriter(fh)
-	if err := cw.Write([]string{T("类型"), T("路径"), T("实际存储"), T("名称"), T("数据类型"), T("数据"), T("最后写入")}); err != nil {
+	// the extra column stays last so anyone reading the first six columns by index keeps working
+	if err := cw.Write([]string{T("类型"), T("路径"), T("名称"), T("数据类型"), T("数据"), T("最后写入"), T("实际存储")}); err != nil {
 		return 0, err
 	}
+	storeCache := map[string][]string{}
 	for _, r := range sel {
-		if err := cw.Write([]string{T(r.Kind), r.Path, strings.Join(hkcrStoreLabels(r), " + "), cellName(r), r.Type, r.Data, r.Time}); err != nil {
+		row := []string{T(r.Kind), r.Path, cellName(r), r.Type, r.Data, r.Time, strings.Join(hkcrStoreLabels(r, storeCache), " + ")}
+		if err := cw.Write(row); err != nil {
 			return 0, err
 		}
 	}
