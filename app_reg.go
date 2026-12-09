@@ -1781,6 +1781,45 @@ func hkcrAliases(t Result) []string {
 	}
 }
 
+// hkcrStoreLabels reports where a HKEY_CLASSES_ROOT entry physically lives: HKLM\SOFTWARE\Classes,
+// its Wow6432Node, HKCU\Software\Classes, or several of them at once. Used by the CSV export so a name
+// seen under the merged HKCR view can be traced back to the machine or the user store before deleting.
+func hkcrStoreLabels(t Result) []string {
+	const pre = `HKEY_CLASSES_ROOT\`
+	up := strings.ToUpper(t.Path)
+	if !strings.HasPrefix(up, pre) {
+		return nil
+	}
+	sub := t.Path[len(pre):]
+	if sub == "" {
+		return nil
+	}
+	var labels []string
+	if pathExistsFull(`HKEY_LOCAL_MACHINE\SOFTWARE\Classes\` + sub) {
+		labels = append(labels, "HKLM")
+	}
+	if pathExistsFull(`HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Wow6432Node\` + sub) {
+		labels = append(labels, "HKLM (32)")
+	}
+	if pathExistsFull(`HKEY_CURRENT_USER\Software\Classes\` + sub) {
+		labels = append(labels, "HKCU")
+	}
+	return labels
+}
+
+// hiveLogSiblings lists the .LOG1/.LOG2 files sitting next to an offline hive. Their presence means the
+// hive was not unmounted cleanly: the original system replays them when it loads the hive again,
+// so edits made here may be rolled back or leave the hive inconsistent.
+func hiveLogSiblings(file string) []string {
+	var found []string
+	for _, ext := range []string{".LOG1", ".LOG2"} {
+		if st, err := os.Stat(file + ext); err == nil && !st.IsDir() {
+			found = append(found, filepath.Base(file+ext))
+		}
+	}
+	return found
+}
+
 // cleanHKCRAliases removes HKCR entries at every real location and returns the paths still present
 func cleanHKCRAliases(t Result, aliases []string, allowTake bool) []string {
 	var left []string

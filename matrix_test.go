@@ -336,10 +336,13 @@ func TestMatrixCSV(t *testing.T) {
 	if len(rows) != len(sel)+1 {
 		t.Fatalf("行数 %d，want %d", len(rows), len(sel)+1)
 	}
+	if len(rows[0]) != 7 || rows[0][2] != T("实际存储") {
+		t.Fatalf("表头不对：%v", rows[0])
+	}
 	for i, want := range sel {
 		got := rows[i+1]
-		if got[2] != want.Name || got[4] != want.Data {
-			t.Fatalf("第 %d 行内容不对：got=%q/%q want=%q/%q", i+1, got[2], got[4], want.Name, want.Data)
+		if len(got) != 7 || got[3] != want.Name || got[5] != want.Data {
+			t.Fatalf("第 %d 行内容不对：got=%q/%q want=%q/%q", i+1, got[3], got[5], want.Name, want.Data)
 		}
 	}
 }

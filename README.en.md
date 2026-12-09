@@ -28,6 +28,12 @@ Regedit's built-in Find jumps to one match at a time, makes you press Find Next 
 | --- | --- |
 | ![Chinese UI](docs/screenshots/ui-zh.png) | ![English UI](docs/screenshots/ui-en.png) |
 
+## Requirements
+
+- **Windows 10 1809 (build 17763) or newer, Windows Server 2019 or newer.**
+- Windows 7 / 8 / 8.1 and Server 2008 R2 / 2012 / 2012 R2 will not run it, and not out of laziness: Go 1.21 dropped support for those systems for good, and this project is built with Go 1.27; the UI also calls `SetProcessDpiAwarenessContext` and `GetDpiForWindow`, which only exist from Windows 10 on.
+- Deleting anything under `HKLM` needs administrator rights; the program asks for elevation on startup.
+
 ## Build
 
 Requires Go 1.27 or newer. From the project root:
@@ -55,6 +61,16 @@ RegeditSearch.exe -q=Contoso -max=500
 
 Other flags: `--hive=<file>` loads an offline hive at startup; `--diag=<file>` writes an environment report; `--acl-selftest` runs the privilege-takeover self check (all three are for troubleshooting and do not affect normal use).
 
+## Caveats
+
+This part is for people who actually delete something. All five points are places where a real cleanup goes wrong.
+
+1. **`HKCR` is a merged view, not a place on disk.** The same ProgID / CLSID can live in `HKLM\SOFTWARE\Classes`, `HKLM\SOFTWARE\Classes\Wow6432Node` and `HKCU\Software\Classes` at the same time. Deletion clears all three; the CSV export has an extra "Actual store" column telling you which of them (`HKLM` / `HKLM (32)` / `HKCU`, joined with `+`) the row really exists in right now — empty means none of them, so it is probably already gone. If a delete is reported as failed, one of those three spots usually still holds it.
+2. **Do not search by product or company name alone.** Searching `Contoso` also hits reference records such as `RecentDocs`, `MUICache`, `SharedDLLs` and file-open history. Those are not the product, and deleting them only breaks Explorer history and the uninstall list. Search, export the CSV, filter by path, then decide. The tool has no idea what a key means.
+3. **A backup restores values, not permissions.** The optional backup is a `reg export` file: keys and values only, no owner and no ACL. If deletion took ownership of a key, importing the `.reg` back leaves the modified permissions in place. Avoid taking ownership of system keys, and avoid deleting them.
+4. **Make sure an offline hive was shut down cleanly.** If `.LOG1` / `.LOG2` files sit next to the hive, the original system did not unmount it properly, and the program warns you before loading. That system replays those logs the next time it loads the hive, so edits made here may be rolled back or leave it inconsistent. Copy the hive first, or shut the original system down properly and work on it afterwards.
+5. **The two views never double count.** Ticking both 64-bit and 32-bit scans the 64-bit view only (32-bit entries are still reached through `WOW6432Node`), and ticking both `HKLM` and `HKCU` skips `HKCR`. Both decisions are reported in the status bar, so one entry cannot show up twice or be deleted twice.
+
 ## Tests
 
 ```
@@ -71,7 +87,7 @@ The tests create, modify and delete real registry keys, so **they must run eleva
 | `app_reg.go` | Registry layer: enumeration, value reads, deletion, privilege takeover, offline hives |
 | `app_ui.go` | Win32 control wrappers: list view, popup menus, file dialogs |
 | `i18n_core.go` | Translation logic and the main 8-language dictionaries |
-| `i18n_dict_a.go` / `_b` / `_c` / `_d` / `_e` / `_en` | Additional dictionary entries per language |
+| `i18n_dict_a.go` / `_b` / `_c` / `_d` / `_e` / `_f` / `_en` | Additional dictionary entries per language |
 | `i18n_title.go` | Localized window title |
 | `rsrc.syso` | Icon and version resources (build input, do not edit) |
 | `assets/` | Icon source files and manifest, needed only to regenerate `rsrc.syso` |

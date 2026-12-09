@@ -2137,11 +2137,11 @@ func exportCSVFile(sel []Result, path string) (int, error) {
 		return 0, err
 	}
 	cw := csv.NewWriter(fh)
-	if err := cw.Write([]string{T("类型"), T("路径"), T("名称"), T("数据类型"), T("数据"), T("最后写入")}); err != nil {
+	if err := cw.Write([]string{T("类型"), T("路径"), T("实际存储"), T("名称"), T("数据类型"), T("数据"), T("最后写入")}); err != nil {
 		return 0, err
 	}
 	for _, r := range sel {
-		if err := cw.Write([]string{T(r.Kind), r.Path, cellName(r), r.Type, r.Data, r.Time}); err != nil {
+		if err := cw.Write([]string{T(r.Kind), r.Path, strings.Join(hkcrStoreLabels(r), " + "), cellName(r), r.Type, r.Data, r.Time}); err != nil {
 			return 0, err
 		}
 	}
@@ -2292,6 +2292,12 @@ func (a *App) toggleHive() {
 
 // loadHiveFile mounts the given hive file and switches the search scope to it
 func (a *App) loadHiveFile(f string) {
+	if logs := hiveLogSiblings(f); len(logs) > 0 {
+		tip := Tf("这个 hive 旁边还有日志文件：%s\n\n说明它没有被原系统正常卸载。原系统下次加载时会回放这些日志，在这里做的修改可能被回滚，或让 hive 变得不一致。\n\n建议先复制一份这个 hive 再动手，或者回到原系统正常关机后再操作。\n\n仍然继续加载吗？", strings.Join(logs, ", "))
+		if msgBox(a.hwnd, tip, T("离线注册表带有未回放的日志"), MB_YESNO|MB_ICONWARNING|MB_TOPMOST|MB_DEFBUTTON2) != IDYES {
+			return
+		}
+	}
 	h, err := LoadHive(f)
 	if err != nil {
 		msgBox(a.hwnd, T("加载失败：\n")+err.Error()+T("\n\n提示：\n1) WinPE 下请确认该 hive 的 .LOG 文件在同一目录\n2) 若系统正在运行，先在其他系统/PE 中操作，避免文件被占用"), T("加载失败"), MB_OK|MB_ICONERROR)
